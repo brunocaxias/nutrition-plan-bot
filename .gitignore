@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+.env
+data/
+backups/
+graphify-out/
+
+# Local SQLite files may contain personal nutrition-plan data.
+*.db
+*.db-*
+*.sqlite
+*.sqlite3

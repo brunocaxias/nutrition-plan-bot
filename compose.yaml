@@ -1,0 +1,58 @@
+services:
+  bot:
+    image: nutrition-plan-bot:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    environment:
+      NUTRITION_BOT_DATA_DIR: /data
+      NUTRITION_BOT_SEARXNG_BASE_URL: http://searxng:8080
+    volumes:
+      - nutrition-data:/data
+    init: true
+    restart: unless-stopped
+    stop_grace_period: ${NUTRITION_BOT_CONTAINER_STOP_GRACE_PERIOD:-30s}
+    mem_limit: ${NUTRITION_BOT_CONTAINER_MEMORY_LIMIT:-768m}
+    cpus: ${NUTRITION_BOT_CONTAINER_CPU_LIMIT:-1.0}
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=${NUTRITION_BOT_CONTAINER_TMP_SIZE:-128m},mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      searxng:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-m", "nutrition_plan_bot.healthcheck"]
+      interval: ${NUTRITION_BOT_HEALTHCHECK_INTERVAL:-30s}
+      timeout: ${NUTRITION_BOT_HEALTHCHECK_TIMEOUT:-5s}
+      start_period: ${NUTRITION_BOT_HEALTHCHECK_START_PERIOD:-20s}
+      retries: ${NUTRITION_BOT_HEALTHCHECK_RETRIES:-3}
+
+  searxng:
+    image: docker.io/searxng/searxng:latest
+    environment:
+      SEARXNG_SECRET: ${NUTRITION_BOT_SEARXNG_SECRET:?Set NUTRITION_BOT_SEARXNG_SECRET in .env}
+      SEARXNG_BIND_ADDRESS: 0.0.0.0
+      SEARXNG_PORT: 8080
+    volumes:
+      - ./docker/searxng/settings.yml:/etc/searxng/settings.yml:ro
+      - searxng-cache:/var/cache/searxng
+    init: true
+    restart: unless-stopped
+    mem_limit: ${NUTRITION_BOT_SEARXNG_CONTAINER_MEMORY_LIMIT:-512m}
+    cpus: ${NUTRITION_BOT_SEARXNG_CONTAINER_CPU_LIMIT:-0.75}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  nutrition-data:
+    name: nutrition-plan-bot-data
+  searxng-cache:
+    name: nutrition-plan-bot-searxng-cache

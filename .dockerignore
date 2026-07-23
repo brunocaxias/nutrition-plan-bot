@@ -1,0 +1,17 @@
+.git
+.gitignore
+.agents
+.codex
+.env
+.venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+build
+dist
+*.egg-info
+data
+backups
+graphify-out
+tests
